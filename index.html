@@ -187,6 +187,9 @@ td.right,th.right{text-align:right}
 .gd-reel{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .gd-reel video{width:260px;max-width:100%;aspect-ratio:1;border-radius:14px;background:#092C2D;object-fit:cover}
 .gd-reel>div{flex:1 1 220px}.gd-reel h3{margin-bottom:4px}
+.gd-video video{width:100%;aspect-ratio:16/9;border-radius:12px;background:#111;display:block;margin-bottom:10px;}
+.gd-video h3{margin:0 0 4px;}
+
 details.gd{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;scroll-margin-top:70px}
 details.gd>summary{cursor:pointer;list-style:none;padding:14px 18px;font-family:var(--font-display);font-weight:700;font-size:16px;color:var(--spruce);display:flex;align-items:center;gap:10px}
 details.gd>summary::-webkit-details-marker{display:none}
@@ -804,8 +807,11 @@ function viewGuide() {
   const ol = items => `<ol class="gd-steps">${items.filter(Boolean).map(i => `<li>${i}</li>`).join('')}</ol>`;
   const made = [];
   const sec = (id, title, body, open) => { made.push(id); return `<details class="gd" id="gd-${id}"${open ? ' open' : ''}><summary>${title}</summary><div class="gd-b">${body}</div></details>`; };
-  const reel = `<div class="panel pad gd-reel"><video muted loop playsinline autoplay preload="metadata" poster="assets/ems-reel.jpg" aria-label="A short tour of the app"><source src="assets/ems-reel.mp4" type="video/mp4"></video>
-    <div><h3>A short tour</h3><p class="muted">Employee files, leave approved in a tap, payroll and payslips, and scanning in at the gate.</p></div></div>`;
+  // The narrated video guide for this user, at the top of the page (made from these written steps).
+  const who = isEmp ? 'employee' : 'hr';
+  const vLen = { hr: 'about 3 minutes', employee: 'about 2 minutes' }[who];
+  const guideVideo = `<div class="panel pad gd-video"><video controls playsinline preload="none" poster="assets/guides/hrms-${who}.jpg" aria-label="Video guide: how to use NYANSATEK HRMS"><source src="assets/guides/hrms-${who}.mp4" type="video/mp4"></video>
+    <h3>Watch: how to use NYANSATEK HRMS</h3><p class="muted" style="margin:0">A narrated walkthrough of the steps below, ${vLen}. Turn your sound on.</p></div>`;
   const help = `<div class="panel pad gd-help"><b>Something not working?</b> ${isEmp ? 'Ask your HR team, or call' : 'Call'} NYANSATEK support on <a href="tel:0536340578">0536 340 578</a>.</div>`;
   const signin = () => sec('signin', 'Signing in', `<p>On the sign-in screen choose <b>Staff ID</b> and enter the organization code, staff ID and password HR gave you. If you were invited by email, choose <b>Email</b> and use that email address.</p>
     <p class="muted">Forgotten your password? With a staff ID, ask HR to reset it. With an email, tap <b>Forgot your password?</b> on the sign-in screen.</p>`, true);
@@ -885,9 +891,10 @@ function viewGuide() {
   }
   const names = { signin:'Signing in', home:'Home', setup:'Setting up', screens:'What each screen does', employees:'Employees', logins:'Logins', leave:'Leave', attendance:'Attendance', gate:'Gate', payroll:'Payroll', recruit:'Hiring', growth:'Growth', company:'Company', audit:'Activity log', payslips:'Payslips' };
   return pageHead('How to use', isEmp ? 'Everything you need for your own leave, attendance and pay' : 'Set up your organization and run it day to day')
+    + guideVideo
     + `<div class="panel pad gd-intro"><p class="muted">Tap a heading to open it. The buttons take you straight to the right screen.</p>
       <div class="gd-jump">${made.map(k => `<a href="#gd-${k}" onclick="document.getElementById('gd-${k}').open=true">${names[k]}</a>`).join('')}</div></div>`
-    + reel + body + help;
+    + body + help;
 }
 function renderShell() {
   const active = state.view === 'employee' ? (state.role === 'employee' ? 'reports' : 'employees') : state.view === 'payrun' ? 'payroll' : state.view;
