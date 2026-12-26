@@ -442,6 +442,8 @@ const TODAY = () => localISO(new Date());
 const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return localISO(d); };
 const fmtDate = v => { if (!v) return '—'; const s = String(v); const d = new Date(s.length === 10 ? s + 'T00:00:00' : s); return isNaN(d) ? '—' : d.toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }); };
 const fmtDateTime = v => { const d = new Date(v); return isNaN(d) ? '—' : d.toLocaleString(undefined, { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }); };
+// The Ghana quick setup (SSNIT and PAYE) is only offered to organizations in Ghana (or with no country set).
+const isGhana = () => { const c = String(state.org?.country || '').trim(); return !c || /^(gh|gha|ghana)$/i.test(c); };
 const money = (n, cur) => {
   if (n == null || n === '') return '—';
   try { return new Intl.NumberFormat(undefined, { style:'currency', currency: cur || state.org?.currency || 'USD' }).format(n); }
@@ -1236,7 +1238,7 @@ function employeeForm(e) {
     ${state.hasTime ? fld('Working hours', sel('shift_id', listOpts(state.shifts, 'id', 'name', e.shift_id, 'Organization default'))) : ''}
     ${editing ? '' : `<h3 style="margin:18px 0 8px">Personal and statutory details <span class="muted small">(optional, can be added later under Personal)</span></h3>
       <div class="grid2">${fld('Date of birth', inp('date_of_birth', { type:'date' }))}${state.hasAdvances ? fld('National ID type', sel('national_id_type', opts(ID_TYPES, null, 'Not specified'))) : ''}</div>
-      <div class="grid2">${fld('National ID number', inp('national_id_no'))}${fld('Social security number (SSNIT)', inp('social_security_no'))}</div>${fld('Tax ID number (TIN)', inp('tax_id_no'))}`}`,
+      <div class="grid2">${fld('National ID number', inp('national_id_no'))}${fld(isGhana() ? 'Social security number (SSNIT)' : 'Social security number', inp('social_security_no'))}</div>${fld('Tax ID number (TIN)', inp('tax_id_no'))}`}`,
     onSubmit: async d => {
       const payload = { full_name:d.full_name, employee_no:d.employee_no, gender:d.gender, work_email:d.work_email, phone:d.phone,
         department_id:d.department_id, position_id:d.position_id, manager_id:d.manager_id, employment_type:d.employment_type,
@@ -1261,7 +1263,7 @@ function privateForm() {
     title: 'Personal details', wide: true,
     body: `<div class="grid2">${fld('Date of birth', inp('date_of_birth', { type:'date', value:x.date_of_birth }))}${fld('Marital status', sel('marital_status', opts(MARITAL, x.marital_status, 'Not specified')))}</div>
     <div class="grid2">${state.hasAdvances ? fld('National ID type', sel('national_id_type', opts(ID_TYPES, x.national_id_type, 'Not specified'))) : ''}${fld('National ID number', inp('national_id_no', { value:x.national_id_no }))}${fld('Tax ID number (TIN)', inp('tax_id_no', { value:x.tax_id_no }))}</div>
-    ${fld('Social security number (SSNIT)', inp('social_security_no', { value:x.social_security_no }))}
+    ${fld(isGhana() ? 'Social security number (SSNIT)' : 'Social security number', inp('social_security_no', { value:x.social_security_no }))}
     ${fld('Home address', `<textarea name="home_address">${esc(x.home_address || '')}</textarea>`)}
     <div class="grid2">${fld('Emergency contact name', inp('emergency_name', { value:x.emergency_name }))}${fld('Relationship', inp('emergency_relation', { value:x.emergency_relation }))}</div>
     ${fld('Emergency contact phone', inp('emergency_phone', { value:x.emergency_phone }))}`,
@@ -3557,7 +3559,7 @@ function payReadiness() {
   } else rows.push('<li class="chk"><b>Basic salary</b> comes from each person\'s contract: open the person, go to <b>Contracts</b>, and add an <b>Active</b> contract with their <b>Basic salary</b>.</li>');
   const hasSsnit = state.payComponents.some(c => /ssnit|social security|pension/i.test(c.name)), hasTax = state.taxBands.length > 0;
   rows.push(hasSsnit && hasTax ? '<li class="chk ok"><b>Statutory deductions.</b> Pension and income tax bands are set up.</li>'
-    : `<li class="chk warn"><b>Statutory deductions.</b> ${hasSsnit ? '' : 'No pension (SSNIT) item yet. '}${hasTax ? '' : 'No income tax bands yet. '}<button class="btn sm primary" data-action="quick-ghana" style="margin-left:6px">Quick setup for Ghana (SSNIT and PAYE)</button></li>`);
+    : `<li class="chk warn"><b>Statutory deductions.</b> ${hasSsnit ? '' : (isGhana() ? 'No pension (SSNIT) item yet. ' : 'No pension item yet. ')}${hasTax ? '' : 'No income tax bands yet. '}${isGhana() ? '<button class="btn sm primary" data-action="quick-ghana" style="margin-left:6px">Quick setup for Ghana (SSNIT and PAYE)</button>' : 'Add your country\u2019s pension and income tax rules under Pay items and Tax bands.'}</li>`);
   rows.push(state.hasAdvances ? '<li class="chk ok"><b>Advances and rent advances</b> have their own page: <a href="#" data-action="nav" data-view="advances">Advances and loans</a>. They are deducted automatically.</li>'
     : '<li class="chk warn"><b>Advances and loans</b> need the database update <code>hrms_phase9_advances.sql</code>. Run it in the SQL Editor to switch them on.</li>');
   return `<section class="panel pad"><h3 style="margin-bottom:8px">Payroll setup checklist</h3><ul class="checklist">${rows.join('')}</ul></section>`;
