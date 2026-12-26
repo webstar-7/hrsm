@@ -344,6 +344,9 @@ textarea.copybox{width:100%;min-height:170px;padding:12px;border:1px solid #C9D3
 <div id="modal-root"></div>
 <div id="toasts" aria-live="polite"></div>
 
+<!-- English or French (Phase 5): the dictionary, then the translator -->
+<script src="nt-i18n-fr.js"></script>
+<script src="nt-i18n.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
@@ -446,7 +449,9 @@ const fmtDateTime = v => { const d = new Date(v); return isNaN(d) ? '—' : d.to
 const isGhana = () => { const c = String(state.org?.country || '').trim(); return !c || /^(gh|gha|ghana)$/i.test(c); };
 const money = (n, cur) => {
   if (n == null || n === '') return '—';
-  try { return new Intl.NumberFormat(undefined, { style:'currency', currency: cur || state.org?.currency || 'USD' }).format(n); }
+  const c = cur || state.org?.currency || 'USD';
+  // CFA is written the French way (75 000 F CFA), whatever the device's language
+  try { return new Intl.NumberFormat(c === 'XOF' || c === 'XAF' ? 'fr-FR' : undefined, { style:'currency', currency: c }).format(n); }
   catch { return `${cur || ''} ${Number(n).toLocaleString()}`.trim(); }
 };
 const initials = name => (String(name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('') || '?').toUpperCase();
@@ -657,7 +662,8 @@ function renderAuth() {
       ${fld('Password', inp('password', { type:'password', required:true, extra:'autocomplete="current-password"' }))}
       <button class="btn primary" type="submit">Sign in</button></form>
     <div class="auth-links">${staff ? '<span class="muted">Forgot your password? Ask HR to reset it.</span>' : '<button data-action="auth-mode" data-mode="forgot">Forgot your password?</button><button data-action="auth-mode" data-mode="signup">Invited? Create your account</button>'}</div>
-    ${staff ? '' : `<div class="auth-links"><span class="muted">New organization?</span><a href="${CONFIG.BUY_URL}" target="_blank" rel="noopener">See plans and buy</a></div>`}`;
+    ${staff ? '' : `<div class="auth-links"><span class="muted">New organization?</span><a href="${CONFIG.BUY_URL}" target="_blank" rel="noopener">See plans and buy</a></div>`}
+    <div class="auth-links" data-nt-lang></div>`;
   }
   else if (m === 'signup') card = `
     <h1>Create your account</h1><p class="sub">For people who have been invited to an organization. Use the email address your invitation was sent to.</p>
@@ -1476,7 +1482,8 @@ function viewSettings() {
     ...(orgPlan(o) && o.paid_through_date ? [['Paid through', fmtDate(o.paid_through_date)]] : []), ['Status', chip(o.status === 'trial' ? 'Active' : o.status[0].toUpperCase() + o.status.slice(1), o.status === 'active' || o.status === 'trial' ? 'ok' : 'bad')],
     ['Employee limit', o.max_employees ?? 'Unlimited'], ['Currency', esc(o.currency)], ['Organization code', o.settings?.login_code ? `<b>${esc(o.settings.login_code)}</b>` : 'Created with the first staff login']])}
     ${canRenew() ? `<div class="row" style="margin-top:14px"><button class="btn primary" data-action="renew-plan">Renew now · ${ghs(orgPlan(o).price)}</button></div>` : ''}
-    <p class="muted small" style="margin-top:14px">To change your currency or your plan, call NYANSATEK on ${CONFIG.SUPPORT_PHONE}.</p></section></div>`;
+    <p class="muted small" style="margin-top:14px">To change your currency or your plan, call NYANSATEK on ${CONFIG.SUPPORT_PHONE}.</p></section>
+  <section class="panel pad"><h3 style="margin-bottom:8px">Language</h3><p class="muted small">The app is shown in this language on this device. Businesses in Togo, Côte d’Ivoire and Cameroon read it in French by default.</p><div data-nt-lang style="margin-top:10px;font-size:15px"></div></section></div>`;
 }
 
 /* =====================================================================
@@ -4000,6 +4007,7 @@ actions['pick-org'] = el => enterOrg(el.dataset.id);
 async function enterOrg(orgId) {
   const m = state.memberships.find(x => x.org_id === orgId); if (!m) return;
   state.org = m.org; state.role = m.role;
+  if (window.NTI18N) NTI18N.setCountry(state.org?.country); // Togo, Côte d'Ivoire and Cameroon read French (nt-i18n.js)
   try { localStorage.setItem('hrms_org', orgId); } catch {}
   state.team = { members:[], invitations:[], loaded:false, loading:false, error:null };
   state.audit = { rows:[], loaded:false, loading:false, error:null };

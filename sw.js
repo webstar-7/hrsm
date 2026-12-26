@@ -2,8 +2,8 @@
    - lets the app be installed and start even when the internet is slow or down
    - the app page is fetched from the network first, so updates arrive straight away
    - it NEVER stores anything from your database, sign-in, storage or functions */
-const VERSION = 'peopledesk-v7'; // the 'peopledesk-' prefix is kept so older caches are still found and cleared
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'favicon.svg'];
+const VERSION = 'peopledesk-v8'; // the 'peopledesk-' prefix is kept so older caches are still found and cleared
+const SHELL = ['./', 'index.html', 'nt-i18n.js', 'nt-i18n-fr.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'favicon.svg'];
 const LIBS = /(^|\.)(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
 const DATA = /\.supabase\.(co|in)$/;
 
